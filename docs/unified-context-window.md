@@ -12,14 +12,13 @@ Settings Center → **通用设置** → **默认上下文窗口**:
 
 | Available target | Description |
 | --- | --- |
-| 8K | Lightweight requests; can be too small for large lore |
-| 16K | Small-medium context |
-| **32K (default)** | Conservative default for general-purpose models |
-| 64K | Longer histories |
-| 96K | Large histories |
-| 128K | Maximum configurable target for this local UI |
+| 64K (65,536) | Smallest configurable target |
+| 128K (131,072) | Moderate histories |
+| **256K (262,144, default)** | Default target |
+| 512K (524,288) | Long histories |
+| 1M (1,048,576) | Maximum configurable target |
 
-The choice is stored as `contextWindowTokens` in the existing `shiorivia_local_preferences_v1` object. Older preferences safely fall back to 32K. It is shared across providers and modes, but **does not change a model's provider-defined maximum context window**.
+The choice is stored as `contextWindowTokens` in the existing `shiorivia_local_preferences_v1` object. The former 32K setting migrates to 256K; other positive legacy values up to 1M round up to the nearest supported tier. Invalid or missing preferences use 256K. The source of truth is [src/lib/contextWindow.ts](../src/lib/contextWindow.ts). It is shared across providers and modes, but **does not change a model's provider-defined maximum context window**.
 
 The budget includes the system prompt, extra character/worldline/code context, prior messages, protocol overhead, and a reserved output allowance of 20% (minimum 2K, maximum 8K). A UTF-8 byte estimate is used rather than claiming an exact tokenizer count. Individual providers may tokenize differently.
 
@@ -52,9 +51,9 @@ npm run build
 
 Manual smoke test:
 
-1. Set 32K in Settings Center, reload, verify persistence in all spaces.
+1. Set 256K in Settings Center, reload, verify persistence in all spaces.
 2. In each mode, use a conversation with more than 24 short messages. Enable terminal request logging and verify the model sees messages older than the former fixed 4/6/8/18/20/24 limits when the budget permits.
-3. Lower the window to 8K and create a long conversation. Verify the oldest messages are omitted without deleting stored history and the newest message remains intact.
+3. Lower the window to 64K and create a long conversation. Verify the oldest messages are omitted without deleting stored history and the newest message remains intact.
 4. With extremely large persona/worldline plus latest message, verify HTTP 413 and an explanatory error instead of malformed/truncated requests. Raising the window should allow the request on models that support that context size.
 5. In Officina, confirm Memory Vault is hidden, no `<turn_memory>` protocol is requested, and historical session STM/LTM is preserved in exported archives but not sent to the model.
 6. In Story, Tela, Umbra and VIAE, confirm memories still summarize as before. In Umbra, verify each speaker's memory remains separate.
